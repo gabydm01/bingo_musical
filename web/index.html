@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo Musical</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+    background: linear-gradient(135deg, #e8eaf6 0%, #c3cfe2 100%);
+    min-height: 100vh; display: flex; justify-content: center; align-items: flex-start;
+    padding: 16px; color: #1a237e;
+  }
+  .container {
+    max-width: 620px; width: 100%; background: rgba(255,255,255,0.96);
+    border-radius: 28px; padding: 20px 16px 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.15); text-align: center;
+  }
+  h1 { font-size: 1.9rem; margin-bottom: 2px; }
+  h2 { font-size: 1.15rem; margin: 0 0 10px; }
+  .numero { font-size: 1.05rem; color: #3949ab; margin-bottom: 10px; }
+  .numero b { font-size: 1.6rem; color: #1a237e; }
+  .hint { color: #5c6bc0; font-size: 0.85rem; margin: 6px 0; }
+  .hidden { display: none !important; }
+
+  .btn {
+    background: #3949ab; color: #fff; border: none; padding: 10px 18px; border-radius: 40px;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 8px rgba(57,73,171,0.25);
+    display: inline-flex; align-items: center; gap: 6px; margin: 4px; font-family: inherit;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-sec { background: #ff7043; }
+  .btn-ok { background: #2e7d32; }
+  .btn-out { background: transparent; color: #3949ab; border: 2px solid #3949ab; box-shadow: none; }
+  .btn-sm { padding: 6px 14px; font-size: 1.1rem; min-width: 44px; justify-content: center; }
+  .fila-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 8px 0; }
+
+  .grid {
+    display: grid; gap: 4px; background: #1a237e; padding: 6px; border-radius: 16px;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.2); width: 100%; max-width: 460px; aspect-ratio: 1 / 1; margin: 8px auto;
+  }
+  .cell {
+    background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; text-align: center; padding: 4px; overflow-wrap: anywhere; hyphens: auto;
+    border: 2px solid #c5cae9; cursor: pointer; user-select: none; line-height: 1.15; position: relative;
+    font-size: calc(var(--fs, 1) * 0.8rem); min-width: 0; min-height: 0; overflow: hidden;
+  }
+  .cell.marked { background: #4caf50; color: #fff; border-color: #2e7d32; }
+  .cell.marked::after { content: "✓"; position: absolute; top: 1px; right: 5px; font-size: 1rem; opacity: 0.7; }
+  .grid.check .cell { cursor: default; }
+  .cell.played { background: #4caf50; color: #fff; border-color: #2e7d32; }
+  .cell.missing { background: #fff; color: #9fa8da; }
+
+  .banner {
+    margin: 10px auto; padding: 12px; border-radius: 16px; font-weight: 700; font-size: 1.2rem;
+    background: #fff3e0; color: #e65100; border: 2px solid #ffb74d; max-width: 460px;
+  }
+  .banner.bingo { background: #e8f5e9; color: #1b5e20; border-color: #66bb6a; font-size: 1.5rem; }
+
+  .panel { background: #e8eaf6; border-radius: 20px; padding: 16px; margin: 14px 0; text-align: left; }
+  .panel p { font-size: 0.9rem; margin-bottom: 6px; }
+  .qr { display: flex; justify-content: center; margin: 10px 0; }
+  .qr img, .qr canvas { background: #fff; padding: 10px; border-radius: 12px; }
+  .link { background: #fff; padding: 8px 10px; border-radius: 12px; word-break: break-all; font-size: 0.85rem; border: 1px solid #c5cae9; text-align: center; }
+  .actual { font-size: 1.5rem; font-weight: 800; text-align: center; padding: 14px; background: #fff; border-radius: 14px; margin: 8px 0; min-height: 3.2rem; }
+  input[type=number] { font-size: 1.1rem; padding: 8px 12px; border-radius: 12px; border: 2px solid #c5cae9; width: 130px; font-family: inherit; }
+  .lista { max-height: 340px; overflow-y: auto; background: #fff; border-radius: 12px; padding: 6px; }
+  .song { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-bottom: 1px solid #e8eaf6; font-size: 0.9rem; cursor: pointer; }
+  .song input { width: 18px; height: 18px; flex: none; }
+  .song.done span { text-decoration: line-through; color: #888; }
+  .resultado { text-align: center; font-weight: 700; margin: 6px 0; }
+  .footer { margin-top: 14px; font-size: 0.75rem; color: #7986cb; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎵 <span id="titulo">Bingo Musical</span></h1>
+
+  <!-- ================= JUGADOR ================= -->
+  <section id="vistaJugador" class="hidden">
+    <div class="numero">Tu cartón: <b id="miNumero">-</b></div>
+    <div id="banner" class="banner hidden"></div>
+    <div id="carton" class="grid"></div>
+    <div class="hint">Toca una canción cuando suene. Marcadas: <b id="contador">0</b> / <span id="total">0</span></div>
+    <div class="fila-btns">
+      <button class="btn btn-sm" id="fontMenos">A−</button>
+      <button class="btn btn-sm" id="fontMas">A+</button>
+      <button class="btn btn-out" id="borrarMarcas">Borrar marcas</button>
+    </div>
+    <div class="footer">Si cantas línea o bingo, enséñale al DJ tu número de cartón.</div>
+  </section>
+
+  <!-- ================= DJ ================= -->
+  <section id="vistaDj" class="hidden">
+    <h2>🎛️ Panel del DJ</h2>
+
+    <div class="panel">
+      <p><b>1. Que todos escaneen este QR.</b> Cada móvil recibe su propio cartón.</p>
+      <div class="qr" id="qr"></div>
+      <div class="link" id="enlace"></div>
+      <p class="hint" id="avisoLocal"></p>
+    </div>
+
+    <div class="panel">
+      <p><b>2. Canciones.</b> Saca una al azar o marca las que vas poniendo.
+        Sonadas: <b id="sonadas">0</b> / <span id="totalCanciones">0</span></p>
+      <div class="actual" id="actual">-</div>
+      <div class="fila-btns">
+        <button class="btn btn-sec" id="siguiente">🎲 Siguiente canción</button>
+        <button class="btn btn-out" id="nuevaPartida">Nueva partida</button>
+      </div>
+      <div class="lista" id="lista"></div>
+    </div>
+
+    <div class="panel">
+      <p><b>3. Comprobar un cartón.</b> Escribe el número que te enseñen (papel o móvil).</p>
+      <div class="fila-btns">
+        <input type="number" id="numComprobar" min="1" placeholder="Nº">
+        <button class="btn btn-ok" id="comprobar">Comprobar</button>
+      </div>
+      <div class="resultado" id="resultado"></div>
+      <div id="cartonCheck" class="grid check hidden"></div>
+    </div>
+
+    <div class="footer" id="infoPartida"></div>
+  </section>
+</div>
+
+<script id="config" type="application/json">{
+ "id": "fiesta-2026",
+ "huella": "45e37a",
+ "dimension": 3,
+ "titulo": "BINGO MUSICAL",
+ "numCartonesImpresos": 25,
+ "primerNumeroMovil": 1000,
+ "canciones": [
+  "Replay",
+  "La Tortura",
+  "Tití Me Preguntó",
+  "Baby",
+  "La Morocha",
+  "Fiebre",
+  "Timber",
+  "Oops!...I Did It Again",
+  "Si Antes Te Hubiera Conocido",
+  "Atrévete-Te-Te",
+  "Tobogan",
+  "Coti x Coti",
+  "Rompe",
+  "Hips Don't Lie",
+  "Danza Kuduro",
+  "DÁKITI",
+  "I Gotta Feeling",
+  "No quiero",
+  "The Best of Both Worlds",
+  "Wannabe",
+  "Bad Romance",
+  "Hot N Cold",
+  "TiK ToK",
+  "Candy",
+  "Perros Salvajes",
+  "Mayor Que Yo 3",
+  "Virtual Diva",
+  "La Mujer del Pelotero",
+  "MALA",
+  "Chica Deseada",
+  "Donde Estan Las Gatas",
+  "Mala Mujer",
+  "Yo Te Esperaré",
+  "La Rubia",
+  "Guaya Guaya",
+  "Quevedo: Bzrp Music Sessions, Vol. 52/66",
+  "LA GRACIOSA",
+  "Tusa",
+  "Bailando por Ahi",
+  "Pobre Diabla",
+  "Obsesion",
+  "Dale Don Dale",
+  "BAILE INoLVIDABLE",
+  "Ginza",
+  "DESPECHÁ",
+  "Flaca"
+ ]
+}</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+// =================================================================
+// Configuración (la escribe bingo_fiesta.py)
+// =================================================================
+const CFG = JSON.parse(document.getElementById('config').textContent);
+const DIM = CFG.dimension;
+const CANCIONES = CFG.canciones;
+const CLAVE = `bingo:${CFG.id}:${CFG.huella}`;
+const $ = (id) => document.getElementById(id);
+
+function leer(clave, porDefecto) {
+  try { const v = localStorage.getItem(clave); return v ? JSON.parse(v) : porDefecto; }
+  catch (e) { return porDefecto; }
+}
+function guardar(clave, valor) {
+  try { localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) {}
+}
+
+// =================================================================
+// Generador con semilla: IDÉNTICO al de bingo_fiesta.py
+// =================================================================
+function fnv1a(texto) {
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(texto)) {
+    h ^= b;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function indicesCarton(numero) {
+  const rnd = mulberry32(fnv1a(`${CFG.id}|${CFG.huella}#${numero}`));
+  const idx = CANCIONES.map((_, i) => i);
+  const n = DIM * DIM;
+  for (let i = 0; i < n; i++) {
+    const j = i + Math.floor(rnd() * (idx.length - i));
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  return idx.slice(0, n);
+}
+
+// Filas y columnas completas de un conjunto de posiciones (0..n-1)
+function lineas(posiciones) {
+  const s = new Set(posiciones), res = [];
+  for (let r = 0; r < DIM; r++) {
+    let ok = true; for (let c = 0; c < DIM; c++) ok = ok && s.has(r * DIM + c);
+    if (ok) res.push(`fila ${r + 1}`);
+  }
+  for (let c = 0; c < DIM; c++) {
+    let ok = true; for (let r = 0; r < DIM; r++) ok = ok && s.has(r * DIM + c);
+    if (ok) res.push(`columna ${c + 1}`);
+  }
+  return res;
+}
+
+function pintarGrid(cont, indices, claseDe, alTocar) {
+  cont.style.gridTemplateColumns = `repeat(${DIM}, minmax(0, 1fr))`;
+  cont.innerHTML = '';
+  indices.forEach((iCancion, pos) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell ' + (claseDe(pos, iCancion) || '');
+    cell.textContent = CANCIONES[iCancion];
+    if (alTocar) cell.addEventListener('click', () => alTocar(pos));
+    cont.appendChild(cell);
+  });
+}
+
+// =================================================================
+// JUGADOR
+// =================================================================
+function modoJugador() {
+  $('vistaJugador').classList.remove('hidden');
+  const params = new URLSearchParams(location.search);
+  let estado = leer(CLAVE, null);
+
+  // ?carton=7 abre un cartón concreto (p. ej. el impreso Nº 7 en el móvil)
+  const pedido = parseInt(params.get('carton'), 10);
+  if (pedido > 0 && (!estado || estado.numero !== pedido)) estado = { numero: pedido, marcadas: [] };
+
+  if (!estado) {
+    // Primer escaneo: número aleatorio propio, fijo para este móvil
+    const r = new Uint32Array(1);
+    crypto.getRandomValues(r);
+    const numero = CFG.primerNumeroMovil + (r[0] % (99999 - CFG.primerNumeroMovil));
+    estado = { numero, marcadas: [] };
+  }
+  estado.fs = estado.fs || 1.2;
+  guardar(CLAVE, estado);
+
+  const indices = indicesCarton(estado.numero);
+  $('miNumero').textContent = 'Nº ' + estado.numero;
+  $('total').textContent = indices.length;
+
+  function render() {
+    const marcadas = new Set(estado.marcadas);
+    const grid = $('carton');
+    grid.style.setProperty('--fs', estado.fs);
+    pintarGrid(grid, indices, (pos) => marcadas.has(pos) ? 'marked' : '', (pos) => {
+      if (marcadas.has(pos)) marcadas.delete(pos); else marcadas.add(pos);
+      estado.marcadas = [...marcadas];
+      guardar(CLAVE, estado);
+      render();
+    });
+    $('contador').textContent = marcadas.size;
+    const banner = $('banner');
+    const l = lineas(estado.marcadas);
+    if (marcadas.size === indices.length) {
+      banner.className = 'banner bingo';
+      banner.textContent = `🎉 ¡BINGO! Enséñale al DJ el cartón Nº ${estado.numero}`;
+    } else if (l.length) {
+      banner.className = 'banner';
+      banner.textContent = `🙌 ¡LÍNEA! (${l.join(', ')}) Cartón Nº ${estado.numero}`;
+    } else {
+      banner.className = 'banner hidden';
+    }
+  }
+
+  $('fontMas').onclick = () => { estado.fs = Math.min(2.4, +(estado.fs + 0.15).toFixed(2)); guardar(CLAVE, estado); render(); };
+  $('fontMenos').onclick = () => { estado.fs = Math.max(0.6, +(estado.fs - 0.15).toFixed(2)); guardar(CLAVE, estado); render(); };
+  $('borrarMarcas').onclick = () => {
+    if (confirm('¿Borrar todas tus marcas? (El cartón no cambia)')) { estado.marcadas = []; guardar(CLAVE, estado); render(); }
+  };
+  render();
+}
+
+// =================================================================
+// DJ
+// =================================================================
+function modoDj() {
+  $('vistaDj').classList.remove('hidden');
+  const CLAVE_DJ = CLAVE + ':dj';
+  let sonadas = leer(CLAVE_DJ, []);          // índices de canciones, en orden
+  const urlJugadores = location.origin + location.pathname;
+
+  // --- QR único para todos ---
+  $('enlace').textContent = urlJugadores;
+  if (location.protocol === 'file:') {
+    $('avisoLocal').textContent = '⚠️ Estás abriendo el archivo directamente: los móviles no pueden usar este QR. Súbelo a internet o usa "python bingo_fiesta.py servir".';
+  } else if (/^(localhost|127\.)/.test(location.hostname)) {
+    $('avisoLocal').textContent = '⚠️ "localhost" solo funciona en este equipo. Abre el panel con la IP que muestra "servir" para que el QR sirva a los móviles.';
+  }
+  if (window.QRCode) {
+    new QRCode($('qr'), { text: urlJugadores, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+  } else {
+    $('qr').textContent = '(Sin internet no se puede dibujar el QR: comparte el enlace)';
+  }
+
+  // --- Lista de canciones ---
+  function guardarDj() { guardar(CLAVE_DJ, sonadas); }
+  function renderLista() {
+    const set = new Set(sonadas);
+    $('sonadas').textContent = set.size;
+    $('totalCanciones').textContent = CANCIONES.length;
+    const ultima = sonadas[sonadas.length - 1];
+    $('actual').textContent = ultima !== undefined ? '▶ ' + CANCIONES[ultima] : '-';
+    const lista = $('lista');
+    lista.innerHTML = '';
+    CANCIONES.forEach((c, i) => {
+      const fila = document.createElement('label');
+      fila.className = 'song' + (set.has(i) ? ' done' : '');
+      const chk = document.createElement('input');
+      chk.type = 'checkbox'; chk.checked = set.has(i);
+      chk.onchange = () => {
+        sonadas = sonadas.filter((x) => x !== i);
+        if (chk.checked) sonadas.push(i);
+        guardarDj(); renderLista(); refrescarComprobacion();
+      };
+      const span = document.createElement('span');
+      span.textContent = `${i + 1}. ${c}`;
+      fila.append(chk, span);
+      lista.appendChild(fila);
+    });
+  }
+  $('siguiente').onclick = () => {
+    const set = new Set(sonadas);
+    const libres = CANCIONES.map((_, i) => i).filter((i) => !set.has(i));
+    if (!libres.length) { $('actual').textContent = '¡Ya han sonado todas!'; return; }
+    const r = new Uint32Array(1); crypto.getRandomValues(r);
+    sonadas.push(libres[r[0] % libres.length]);
+    guardarDj(); renderLista(); refrescarComprobacion();
+  };
+  $('nuevaPartida').onclick = () => {
+    if (confirm('¿Empezar de cero? Se borra la lista de canciones sonadas.')) {
+      sonadas = []; guardarDj(); renderLista(); refrescarComprobacion();
+    }
+  };
+
+  // --- Comprobar cartón ---
+  let numeroComprobado = null;
+  function refrescarComprobacion() {
+    if (!numeroComprobado) return;
+    const indices = indicesCarton(numeroComprobado);
+    const set = new Set(sonadas);
+    const okPos = indices.map((ic, pos) => set.has(ic) ? pos : -1).filter((p) => p >= 0);
+    const grid = $('cartonCheck');
+    grid.classList.remove('hidden');
+    grid.style.setProperty('--fs', 1);
+    pintarGrid(grid, indices, (pos, ic) => set.has(ic) ? 'played' : 'missing');
+    const faltan = indices.length - okPos.length;
+    const l = lineas(okPos);
+    const origen = numeroComprobado <= CFG.numCartonesImpresos ? ' (impreso)' : '';
+    $('resultado').textContent = faltan === 0
+      ? `✅ Cartón Nº ${numeroComprobado}${origen}: ¡BINGO válido!`
+      : l.length
+        ? `✅ Cartón Nº ${numeroComprobado}${origen}: línea válida (${l.join(', ')}). Faltan ${faltan} para bingo.`
+        : `❌ Cartón Nº ${numeroComprobado}${origen}: sin línea todavía. Faltan ${faltan}.`;
+  }
+  $('comprobar').onclick = () => {
+    const n = parseInt($('numComprobar').value, 10);
+    if (!(n > 0)) return;
+    numeroComprobado = n;
+    refrescarComprobacion();
+  };
+  $('numComprobar').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('comprobar').click(); });
+
+  $('infoPartida').textContent = `Partida: ${CFG.id} · lista ${CFG.huella} · ${DIM}x${DIM} · impresos Nº 1-${CFG.numCartonesImpresos}`;
+  renderLista();
+}
+
+// =================================================================
+// Inicio: ?dj -> panel del DJ; si no -> jugador
+// =================================================================
+$('titulo').textContent = CFG.titulo;
+document.title = CFG.titulo;
+if (new URLSearchParams(location.search).has('dj')) modoDj(); else modoJugador();
+</script>
+</body>
+</html>
