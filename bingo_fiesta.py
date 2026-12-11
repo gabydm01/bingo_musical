@@ -29,7 +29,7 @@ ID_PARTIDA = "fiesta-2026"      # cámbialo para tener cartones nuevos en otra f
 DIMENSION = 3                   # 4 = cartones de 4x4 (16 canciones)
 NUM_CARTONES = 25               # cartones impresos (Nº 1 ... Nº 20)
 TITULO = "BINGO MUSICAL"
-URL_WEB = ""                    # p. ej. "https://mi-bingo.netlify.app/" -> añade al PDF una página con el QR
+URL_WEB = "https://gabydm01.github.io/bingo_musical/"                    # p. ej. "https://mi-bingo.netlify.app/" -> añade al PDF una página con el QR
 PRIMER_NUMERO_MOVIL = 1000      # los móviles reciben números >= 1000 (los impresos son 1..NUM_CARTONES)
 
 BASE = Path(__file__).resolve().parent
