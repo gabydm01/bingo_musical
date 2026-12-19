@@ -24,7 +24,8 @@ from pathlib import Path
 # ============================================================
 # CONFIGURACIÓN
 # ============================================================
-PLAYLIST_URL = "https://open.spotify.com/playlist/4D01i364JYhm4zoGQyObaY?si=PElSN8jQQFupYsnQhTLNsQ"
+# PLAYLIST_URL = "https://open.spotify.com/playlist/4D01i364JYhm4zoGQyObaY?si=PElSN8jQQFupYsnQhTLNsQ"
+PLAYLIST_URL = "https://open.spotify.com/playlist/0trsfF7UatPDg1ZOCaolA4?si=b_iq1LYSTzGhdZZO57qIng"
 ID_PARTIDA = "fiesta-2026"      # cámbialo para tener cartones nuevos en otra fiesta
 DIMENSION = 3                   # 4 = cartones de 4x4 (16 canciones)
 NUM_CARTONES = 25               # cartones impresos (Nº 1 ... Nº 20)
